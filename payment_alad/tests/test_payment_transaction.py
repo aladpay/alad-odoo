@@ -42,7 +42,8 @@ class TestPaymentTransaction(AladCommon):
     def _process(self, tx, response):
         with patch(REQUEST, return_value=response):
             payment_data = tx._alad_fetch_payment_data()
-        tx._process(payment_data)
+        # As the payment.processing_cron does.
+        tx.with_context(payment_safe_write=True)._process(payment_data)
 
     def test_paid_checkout_confirms_transaction(self):
         tx = self._create_transaction(flow='redirect', provider_reference='LK100')

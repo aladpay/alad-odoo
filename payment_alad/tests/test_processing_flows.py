@@ -14,7 +14,7 @@ RECORD = 'odoo.addons.payment.models.payment_transaction.PaymentTransaction._rec
 
 
 def _process_now(tx, payment_data):
-    tx._process(payment_data)
+    tx.with_context(payment_safe_write=True)._process(payment_data)
 
 
 @tagged('post_install', '-at_install')
