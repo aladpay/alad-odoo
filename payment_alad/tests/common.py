@@ -6,6 +6,8 @@ class AladCommon(PaymentCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # Odoo 20's PaymentCommon mocks `_process`; these tests need the real processing.
+        cls.enable_process_patcher = False
         cls.currency = cls._enable_currency('ETB')
         cls.alad = cls._prepare_provider('alad', update_values={
             'alad_api_key': 'lk_test_key',
