@@ -77,7 +77,7 @@ class PaymentProvider(models.Model):
             response = requests.request(method, url, json=payload, headers=headers, timeout=30)
         except requests.exceptions.RequestException:
             _logger.exception("Unable to reach Alad endpoint at %s", url)
-            raise ValidationError("Alad: " + _("Could not establish the connection to the API."))
+            raise ValidationError("Alad: " + _("Could not establish the connection to the API.")) from None
 
         try:
             content = response.json()
