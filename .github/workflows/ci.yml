@@ -26,15 +26,15 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U odoo" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with: { path: addons }
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - name: System packages
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libldap2-dev libsasl2-dev libpq-dev
       - name: Fetch Odoo ${{ env.ODOO_VERSION }}
         run: git clone --depth 1 --branch "$ODOO_VERSION" https://github.com/odoo/odoo.git "$RUNNER_TEMP/odoo"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/pip
           key: pip-odoo-${{ env.ODOO_VERSION }}-${{ hashFiles('addons/payment_alad/__manifest__.py') }}
