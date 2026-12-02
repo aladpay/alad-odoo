@@ -9,7 +9,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 env:
-  ODOO_VERSION: "19.0"
+  ODOO_VERSION: "18.0"
 jobs:
   test:
     name: Odoo ${{ github.base_ref || github.ref_name }}

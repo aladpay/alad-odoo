@@ -60,7 +60,9 @@ class AladController(http.Controller):
         Transaction = request.env['payment.transaction'].sudo()
         tx_sudo = Transaction
         if reference and isinstance(reference, str):
-            tx_sudo = Transaction._search_by_reference('alad', {'reference': reference})
+            tx_sudo = Transaction.search([
+                ('provider_code', '=', 'alad'), ('reference', '=', reference),
+            ], limit=1)
         if not tx_sudo and alad_order_id and isinstance(alad_order_id, str):
             tx_sudo = Transaction.search([
                 ('provider_code', '=', 'alad'), ('provider_reference', '=', alad_order_id),
@@ -79,5 +81,5 @@ class AladController(http.Controller):
         except ValidationError:
             _logger.exception("Unable to fetch the Alad checkout for %s", tx_sudo.reference)
             return False
-        tx_sudo._process('alad', payment_data)
+        tx_sudo._handle_notification_data('alad', payment_data)
         return True

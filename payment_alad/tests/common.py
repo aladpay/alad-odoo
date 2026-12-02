@@ -6,7 +6,7 @@ class AladCommon(PaymentCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.currency = cls._enable_currency('ETB')
+        cls.currency = cls._prepare_currency('ETB')
         cls.alad = cls._prepare_provider('alad', update_values={
             'alad_api_key': 'lk_test_key',
             'alad_api_url': 'https://api.alad.test',

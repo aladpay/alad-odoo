@@ -91,28 +91,50 @@ class PaymentTransaction(models.Model):
         payment_data['reference'] = self.reference
         return payment_data
 
-    def _extract_amount_data(self, payment_data):
-        """Override of `payment` to extract the amount and currency from the payment data."""
+    def _get_tx_from_notification_data(self, provider_code, notification_data):
+        """Override of `payment` to find the transaction based on Alad data.
+
+        :raise ValidationError: If the data match no transaction.
+        """
+        tx = super()._get_tx_from_notification_data(provider_code, notification_data)
+        if provider_code != 'alad' or len(tx) == 1:
+            return tx
+
+        reference = notification_data.get('reference')
+        tx = self.search([('reference', '=', reference), ('provider_code', '=', 'alad')])
+        if not tx:
+            raise ValidationError("Alad: " + _(
+                "No transaction found matching reference %s.", reference
+            ))
+        return tx
+
+    def _process_notification_data(self, notification_data):
+        """Override of `payment` to process the transaction based on Alad data.
+
+        Note: self.ensure_one()
+        """
+        super()._process_notification_data(notification_data)
         if self.provider_code != 'alad':
-            return super()._extract_amount_data(payment_data)
-        if payment_data.get('status') not in const.PAYMENT_STATUS_MAPPING['done']:
-            return None  # Nothing has been paid yet: there is no amount to check.
-        return {
-            'amount': payment_data.get('amount'),
-            'currency_code': payment_data.get('currency') or self.currency_id.name,
-        }
+            return
 
-    def _apply_updates(self, payment_data):
-        """Override of `payment` to update the transaction based on the payment data."""
-        if self.provider_code != 'alad':
-            return super()._apply_updates(payment_data)
+        if notification_data.get('order_id'):
+            self.provider_reference = notification_data['order_id']
 
-        if payment_data.get('order_id'):
-            self.provider_reference = payment_data['order_id']
-
-        status = payment_data.get('status') or ''
+        status = notification_data.get('status') or ''
         if status in const.PAYMENT_STATUS_MAPPING['done']:
-            details = [payment_data.get('payment_method'), payment_data.get('payment_reference')]
+            amount = notification_data.get('amount') or 0.0
+            currency = notification_data.get('currency') or self.currency_id.name
+            if currency != self.currency_id.name                     or self.currency_id.compare_amounts(amount, self.amount) != 0:
+                _logger.warning(
+                    "Alad reported %s %s paid for transaction %s of %s %s.",
+                    amount, currency, self.reference, self.amount, self.currency_id.name,
+                )
+                self._set_error("Alad: " + _(
+                    "The paid amount (%(amount)s %(currency)s) does not match the transaction.",
+                    amount=amount, currency=currency,
+                ))
+                return
+            details = [notification_data.get('payment_method'), notification_data.get('payment_reference')]
             self._set_done(state_message=" / ".join(d for d in details if d) or None)
         elif not status or status in const.PAYMENT_STATUS_MAPPING['pending']:
             self._set_pending()

@@ -1,6 +1,6 @@
 {
     'name': "Payment Provider: Alad",
-    'version': '19.0.1.0.0',
+    'version': '18.0.1.0.0',
     'category': 'Accounting/Payment Providers',
     'sequence': 350,
     'summary': "Ethiopian bank and wallet payments (Telebirr, CBE and more), verified at the source.",

@@ -9,7 +9,7 @@ from odoo.addons.payment_alad import const
 
 _logger = logging.getLogger(__name__)
 
-USER_AGENT = 'alad-odoo/19.0.1.0.0'
+USER_AGENT = 'alad-odoo/18.0.1.0.0'
 
 
 class PaymentProvider(models.Model):
