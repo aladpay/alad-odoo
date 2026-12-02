@@ -1,0 +1,20 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "20.0"
+    schedule: { interval: "daily", time: "08:30", timezone: "Africa/Addis_Ababa" }
+    groups: { actions: { patterns: ["*"] } }
+    commit-message: { prefix: "ci" }
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "19.0"
+    schedule: { interval: "daily", time: "08:30", timezone: "Africa/Addis_Ababa" }
+    groups: { actions: { patterns: ["*"] } }
+    commit-message: { prefix: "ci" }
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "18.0"
+    schedule: { interval: "daily", time: "08:30", timezone: "Africa/Addis_Ababa" }
+    groups: { actions: { patterns: ["*"] } }
+    commit-message: { prefix: "ci" }

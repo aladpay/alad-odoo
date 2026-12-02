@@ -1,0 +1,56 @@
+name: CI
+on:
+  push:
+    branches: ["18.0", "19.0", "20.0"]
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  ODOO_VERSION: "19.0"
+jobs:
+  test:
+    name: Odoo ${{ github.base_ref || github.ref_name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U odoo" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+        with: { path: addons }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - name: System packages
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libldap2-dev libsasl2-dev libpq-dev
+      - name: Fetch Odoo ${{ env.ODOO_VERSION }}
+        run: git clone --depth 1 --branch "$ODOO_VERSION" https://github.com/odoo/odoo.git "$RUNNER_TEMP/odoo"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-odoo-${{ env.ODOO_VERSION }}-${{ hashFiles('addons/payment_alad/__manifest__.py') }}
+          restore-keys: pip-odoo-${{ env.ODOO_VERSION }}-
+      - name: Python requirements
+        run: pip install -r "$RUNNER_TEMP/odoo/requirements.txt"
+      - name: Install payment_alad and run its tests
+        run: |
+          python "$RUNNER_TEMP/odoo/odoo-bin" \
+            --db_host localhost --db_user odoo --db_password odoo -d alad_test \
+            --addons-path "$RUNNER_TEMP/odoo/addons,$GITHUB_WORKSPACE/addons" \
+            -i payment_alad --test-tags /payment_alad \
+            --stop-after-init --log-level info 2>&1 | tee odoo.log
+      - name: Check results
+        run: |
+          if grep -E " (ERROR|CRITICAL) " odoo.log; then echo "::error::Odoo logged errors"; exit 1; fi
+          summary=$(grep -E "odoo.tests.(result|stats|runner).*of [0-9]+ tests" odoo.log | tail -1)
+          echo "$summary"
+          echo "$summary" | grep -qE " 0 failed, 0 error\(s\) of [1-9][0-9]* tests" || { echo "::error::payment_alad tests did not pass"; exit 1; }
