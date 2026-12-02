@@ -11,7 +11,7 @@
                     <field name="alad_api_key"
                            string="API Key"
                            password="True"
-                           required="code == 'alad' and state != 'disabled'"/>
+                           required="code == 'alad' and is_live"/>
                     <field name="alad_api_url" string="API URL" groups="base.group_no_one"/>
                 </group>
             </group>

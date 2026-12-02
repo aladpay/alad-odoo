@@ -9,10 +9,22 @@ from odoo.addons.payment_alad.controllers.main import AladController
 from odoo.addons.payment_alad.tests.common import AladCommon
 
 REQUEST = 'odoo.addons.payment_alad.models.payment_provider.PaymentProvider._alad_make_request'
+# Odoo 20 processes recorded payment data in a cron; run it inline in tests.
+RECORD = 'odoo.addons.payment.models.payment_transaction.PaymentTransaction._record'
+
+
+def _process_now(tx, payment_data):
+    tx._process(payment_data)
 
 
 @tagged('post_install', '-at_install')
 class TestProcessingFlows(AladCommon, PaymentHttpCommon):
+
+    def setUp(self):
+        super().setUp()
+        patcher = patch(RECORD, new=_process_now)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     @mute_logger('odoo.addons.payment_alad.controllers.main')
     def test_return_fetches_checkout_and_confirms(self):

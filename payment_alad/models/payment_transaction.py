@@ -1,7 +1,7 @@
 import logging
 from urllib.parse import parse_qsl, quote, urlencode, urljoin, urlsplit, urlunsplit
 
-from odoo import _, models
+from odoo import models
 from odoo.exceptions import ValidationError
 
 from odoo.addons.payment_alad import const
@@ -55,7 +55,7 @@ class PaymentTransaction(models.Model):
                 data[key] = content[key]
         checkout = const.normalize_checkout(data)
         if not checkout['pay_url']:
-            self._set_error("Alad: " + _("The API did not return a payment page."))
+            self._set_error("Alad: " + self.env._("The API did not return a payment page."))
             return {}
 
         self.provider_reference = checkout['order_id'] or checkout['token']
@@ -79,7 +79,7 @@ class PaymentTransaction(models.Model):
         """
         self.ensure_one()
         if not self.provider_reference:
-            raise ValidationError("Alad: " + _("The transaction has no Alad checkout yet."))
+            raise ValidationError("Alad: " + self.env._("The transaction has no Alad checkout yet."))
         content = self.provider_id._alad_make_request(
             'GET', '/api/v1/checkouts/' + quote(self.provider_reference, safe='')
         )
@@ -87,7 +87,7 @@ class PaymentTransaction(models.Model):
         payment_data = const.normalize_checkout(checkout)
         if payment_data['order_id'] and payment_data['order_id'] != self.provider_reference \
                 and payment_data['token'] != self.provider_reference:
-            raise ValidationError("Alad: " + _("The API returned a different checkout session."))
+            raise ValidationError("Alad: " + self.env._("The API returned a different checkout session."))
         payment_data['reference'] = self.reference
         return payment_data
 
@@ -117,12 +117,12 @@ class PaymentTransaction(models.Model):
         elif not status or status in const.PAYMENT_STATUS_MAPPING['pending']:
             self._set_pending()
         elif status in const.PAYMENT_STATUS_MAPPING['cancel']:
-            self._set_canceled(state_message=_("The Alad checkout was %s.", status))
+            self._set_canceled(state_message=self.env._("The Alad checkout was %s.", status))
         elif status in const.PAYMENT_STATUS_MAPPING['error']:
-            self._set_error(_("The payment failed at Alad. Please try again."))
+            self._set_error(self.env._("The payment failed at Alad. Please try again."))
         else:
             _logger.warning(
                 "Received data with invalid payment status (%s) for transaction %s.",
                 status, self.reference,
             )
-            self._set_error("Alad: " + _("Unknown payment status: %s", status))
+            self._set_error("Alad: " + self.env._("Unknown payment status: %s", status))

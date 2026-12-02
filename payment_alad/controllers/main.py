@@ -79,5 +79,6 @@ class AladController(http.Controller):
         except ValidationError:
             _logger.exception("Unable to fetch the Alad checkout for %s", tx_sudo.reference)
             return False
-        tx_sudo._process('alad', payment_data)
+        # Odoo 20 records the data and processes it asynchronously (payment.processing_cron).
+        tx_sudo._record(payment_data)
         return True

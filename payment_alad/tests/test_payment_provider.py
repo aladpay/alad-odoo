@@ -14,7 +14,7 @@ class TestPaymentProvider(AladCommon):
         self.assertIn('alad', self.alad.payment_method_ids.mapped('code'))
 
     def test_provider_without_api_key_is_not_offered(self):
-        compatible = self.env['payment.provider']._get_compatible_providers(
+        compatible = self.env['payment.provider']._find_available_providers(
             self.company.id, self.partner.id, self.amount, currency_id=self.currency.id
         )
         self.assertIn(self.alad, compatible)
@@ -25,7 +25,7 @@ class TestPaymentProvider(AladCommon):
             "UPDATE payment_provider SET alad_api_key = NULL WHERE id = %s", [self.alad.id]
         )
         self.alad.invalidate_recordset(['alad_api_key'])
-        compatible = self.env['payment.provider']._get_compatible_providers(
+        compatible = self.env['payment.provider']._find_available_providers(
             self.company.id, self.partner.id, self.amount, currency_id=self.currency.id
         )
         self.assertNotIn(self.alad, compatible)

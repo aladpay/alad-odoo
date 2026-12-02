@@ -2,14 +2,14 @@ import logging
 
 import requests
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 from odoo.addons.payment_alad import const
 
 _logger = logging.getLogger(__name__)
 
-USER_AGENT = 'alad-odoo/19.0.1.0.0'
+USER_AGENT = 'alad-odoo/20.0.1.0.0'
 
 
 class PaymentProvider(models.Model):
@@ -32,9 +32,9 @@ class PaymentProvider(models.Model):
     # === BUSINESS METHODS === #
 
     @api.model
-    def _get_compatible_providers(self, *args, report=None, **kwargs):
+    def _find_available_providers(self, *args, report=None, **kwargs):
         """Override of `payment` to hide Alad providers that have no API key yet."""
-        providers = super()._get_compatible_providers(*args, report=report, **kwargs)
+        providers = super()._find_available_providers(*args, report=report, **kwargs)
         return providers.filtered(lambda p: p.code != 'alad' or p.sudo().alad_api_key)
 
     def _get_supported_currencies(self):
@@ -77,7 +77,7 @@ class PaymentProvider(models.Model):
             response = requests.request(method, url, json=payload, headers=headers, timeout=30)
         except requests.exceptions.RequestException:
             _logger.exception("Unable to reach Alad endpoint at %s", url)
-            raise ValidationError("Alad: " + _("Could not establish the connection to the API."))
+            raise ValidationError("Alad: " + self.env._("Could not establish the connection to the API.")) from None
 
         try:
             content = response.json()
@@ -89,7 +89,7 @@ class PaymentProvider(models.Model):
         if not response.ok:
             message = const.first_str(content, 'msg', 'error', 'message') or str(response.status_code)
             _logger.warning("Alad API error at %s: %s", url, message)
-            raise ValidationError("Alad: " + _(
+            raise ValidationError("Alad: " + self.env._(
                 "The communication with the API failed. Alad gave us the following information: '%s'",
                 message,
             ))

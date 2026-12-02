@@ -4,8 +4,9 @@
     <record id="payment_method_alad" model="payment.method">
         <field name="name">Alad (Telebirr, CBE, bank transfer)</field>
         <field name="code">alad</field>
+        <field name="provider_id" ref="payment_alad.payment_provider_alad"/>
         <field name="sequence">10</field>
-        <field name="image" type="base64" file="payment_alad/static/img/alad.png"/>
+        <field name="image" type="bytes" file="payment_alad/static/img/alad.png"/>
         <field name="support_tokenization">False</field>
         <field name="support_express_checkout">False</field>
         <field name="support_refund">none</field>
